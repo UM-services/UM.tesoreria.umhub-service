@@ -11,9 +11,9 @@
 ![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0-%2361DAFB?logo=openapiinitiative)
 ![JUnit](https://img.shields.io/badge/JUnit-6.0.3-%2325A162?logo=junit5)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-%232088FF?logo=githubactions)
-![Version 0.9.1](https://img.shields.io/badge/Version-0.9.1-%23333?logo=semver)
+![Version 0.10.0](https://img.shields.io/badge/Version-0.10.0-%23333?logo=semver)
 
-Microservicio de concentrador (hub) para el sistema de tesorería de la Universidad de Mendoza. Actúa como punto de integración centralizado, exponiendo funcionalidades mediante una API REST (restringida por API Key) y siguiendo una arquitectura hexagonal con puertos y adaptadores. Incluye los módulos `Campaña`, `ReservaVacante` y `Consulta` (datos personales + deuda por número de documento), cada uno con su propio modelo de dominio, casos de uso e infraestructura. Utiliza OpenFeign para la comunicación con otros microservicios del ecosistema y Apache Kafka para el procesamiento asincrónico de eventos de pago, con notificaciones integradas al webhook de n8n.
+Microservicio de concentrador (hub) para el sistema de tesorería de la Universidad de Mendoza. Actúa como punto de integración centralizado, exponiendo funcionalidades mediante una API REST (restringida por API Key) y siguiendo una arquitectura hexagonal con puertos y adaptadores. Incluye los módulos `Campaña`, `ReservaVacante`, `Consulta` (datos personales + deuda por número de documento) y `Política Arancelaria` (aplicación de la P.A. por documento), cada uno con su propio modelo de dominio, casos de uso e infraestructura. Utiliza OpenFeign para la comunicación con otros microservicios del ecosistema y Apache Kafka para el procesamiento asincrónico de eventos de pago, con notificaciones integradas al webhook de n8n.
 
 ## Stack Tecnológico
 
@@ -22,7 +22,7 @@ Microservicio de concentrador (hub) para el sistema de tesorería de la Universi
 - **Spring Cloud 2025.1.4**
 - **Maven 3**
 - **API Key Authentication** — seguridad mediante header `X-API-Key`
-- **Arquitectura Hexagonal** — módulos `Campaña`, `ReservaVacante` y `Consulta` con puertos y adaptadores
+- **Arquitectura Hexagonal** — módulos `Campaña`, `ReservaVacante`, `Consulta` y `Política Arancelaria` con puertos y adaptadores
 - **Consul Discovery** — registro y descubrimiento de servicios (sólo instancias con checks en passing; readiness en `/actuator/health/readiness`)
 - **OpenFeign + Feign HC5** — cliente HTTP declarativo con Apache HC5
 - **SpringDoc OpenAPI 3.1.1** — documentación interactiva de la API
@@ -92,6 +92,36 @@ Al excederlo se responde `429` con `Retry-After`.
 **PII**: la respuesta nunca incluye `password`, `cbu`, `cuit` ni datos de terceros (`emailPagador`);
 el filtrado ocurre en `tesoreria-core` (slice `umhub/consulta`).
 
+### Actualización de Política Arancelaria (mutación)
+
+Solicita a `tesoreria-core` la aplicación de la P.A. a todas las cuotas elegibles de un documento.
+El hub no reimplementa la regla: delega en el endpoint manual de core.
+
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| `POST` | `/api/tesoreria/umhub/persona/{numeroDocumento}/politicaArancelaria` | Aplica o simula la P.A. del documento |
+
+Body (el `dryRun` es obligatorio para evitar escrituras accidentales):
+
+```json
+{
+  "documentoId": 1,
+  "dryRun": false
+}
+```
+
+- `documentoId` es opcional: si se omite se envía `null` y core resuelve todos los tipos del número.
+- `dryRun: true` simula; `dryRun: false` escribe `importe3`, `vencimiento3` y `manual` en las
+  cuotas elegibles.
+- Respuesta: `{ "success": bool, "data": { ... }, "mensaje": "..." }` con claves en `snake_case`.
+  `data` incluye contadores, `importe3_incremento` y el detalle informado por core para cada cuota.
+- Errores: documento inválido, `dryRun` ausente o `documentoId <= 0` → `400`; persona inexistente
+  → `404`; error de negocio de core (`400`/`422`) se propaga con ese status; cualquier otro fallo
+  de integración (incluido `401`/`403` si core exige identidad) → `502`.
+- El request hub → core **no** lleva usuario, contraseña ni token: usa la red interna y la
+  seguridad ya existente (API key en el hub). Sólo propaga `X-Request-Id` para correlación.
+- Queda bajo `/persona`, por lo que hereda el rate limit de 60/min.
+
 ## Diagramas de Arquitectura
 
 La documentación incluye los siguientes diagramas Mermaid:
@@ -104,6 +134,7 @@ La documentación incluye los siguientes diagramas Mermaid:
 | Flujo Reserva Vacante | `docs/diagrams/flujo-reservavacante.mmd` | Flujo hexagonal del módulo ReservaVacante |
 | Consulta Reserva Vacante | `docs/diagrams/flujo-consulta-reservavacante.mmd` | Secuencia HTTP de consulta de estado de reserva |
 | Consulta Persona y Deuda | `docs/diagrams/flujo-consulta-persona-deuda.mmd` | Secuencia HTTP de consulta por número de documento vía core |
+| Actualización P.A. | `docs/diagrams/flujo-politica-arancelaria.mmd` | Secuencia HTTP de actualización de P.A. por documento vía core |
 | Flujo Pago Kafka | `docs/diagrams/flujo-pago-kafka.mmd` | Flujo idempotente de eventos de pago: claim en core, notificación a n8n, liberación y derivación a `payment-processed.DLT` |
 
 ## Documentación
