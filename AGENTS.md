@@ -6,7 +6,7 @@ Guide for AI agents working in this repository.
 
 **Concentrator (hub)** microservice of the Universidad de Mendoza treasury system. **It has no database**: it exposes a REST API protected by API Key and delegates all persistence/business logic to other microservices in the ecosystem via **OpenFeign**, in addition to consuming asynchronous payment events with **Kafka** and notifying the **n8n** webhook.
 
-It follows **Hexagonal Architecture** (ports and adapters) with two slices (bounded contexts): `campanha` and `reservavacante`.
+It follows **Hexagonal Architecture** (ports and adapters) with four slices (bounded contexts): `campanha`, `reservavacante`, `consulta` and `politicaarancelaria`.
 
 ## Stack
 
@@ -33,7 +33,7 @@ Local requirements: JDK 25 and Maven via wrapper. Consul (`consul-service:8500` 
 Root package: `tesoreria.umhub`. Slices in `tesoreria.umhub.hexagonal.umhub.{slice}`:
 
 ```
-{slice}/                          (e.g. campanha, reservavacante)
+{slice}/                          (e.g. campanha, reservavacante, consulta, politicaarancelaria)
 ├── domain/
 │   ├── model/{Entity}.java        Lombok POJO, no framework (only java.* + Lombok)
 │   └── ports/
@@ -73,7 +73,7 @@ Root package: `tesoreria.umhub`. Slices in `tesoreria.umhub.hexagonal.umhub.{sli
 
 ## API and security
 
-- Public hub routes: `/api/tesoreria/umhub/{campanha|reservaVacante}/...` (see the full table in README.md).
+- Public hub routes: `/api/tesoreria/umhub/{campanha|reservaVacante|persona}/...` (see the full table in README.md).
 - Backend routes via Feign: `/api/tesoreria/core/umhub/...` to the `tesoreria-core-service` service (resolved by Consul). `@FeignClient` always with a unique `contextId` when there are several clients to the same service.
 - **Authentication**: header `X-API-Key` validated by `ApiKeyFilter` (`app.api-key`). Exempt: `/actuator`, `/swagger-ui`, `/v3/api-docs`. Any new endpoint is automatically protected.
 - Response format: `{ "success": bool, "data": {...}, "mensaje": "..." }` (`{Entity}WrappedResponse`); external-contract/response JSON fields in **snake_case** via `@JsonProperty`.
