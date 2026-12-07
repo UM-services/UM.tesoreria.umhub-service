@@ -50,6 +50,17 @@ graph TD
             FEIGN3[ConsultaFeignClient]
         end
         
+        subgraph "Política Arancelaria Module (Hexagonal)"
+            direction TB
+            CTRL4[PoliticaArancelariaController]
+            SVC4[PoliticaArancelariaService]
+            UC4[Use Cases]
+            DOM4[Domain Model]
+            PORT4[Ports / Adapters]
+            ADAPT4[PoliticaArancelariaFeignClientAdapter]
+            FEIGN4[PoliticaArancelariaFeignClient]
+        end
+        
         CACHE[Caffeine Cache]
         ACT[Actuator]
     end
@@ -70,24 +81,31 @@ graph TD
     REST --> CTRL
     REST --> CTRL2
     REST --> CTRL3
+    REST --> CTRL4
     CTRL --> SVC
     CTRL2 --> SVC2
     CTRL3 --> SVC3
+    CTRL4 --> SVC4
     SVC --> UC
     SVC2 --> UC2
     SVC3 --> UC3
+    SVC4 --> UC4
     UC --> PORT
     UC2 --> PORT2
     UC3 --> PORT3
+    UC4 --> PORT4
     PORT --> ADAPT
     PORT2 --> ADAPT2
     PORT3 --> ADAPT3
+    PORT4 --> ADAPT4
     ADAPT --> FEIGN
     ADAPT2 --> FEIGN2
     ADAPT3 --> FEIGN3
+    ADAPT4 --> FEIGN4
     FEIGN --> CORE
     FEIGN2 --> CORE
     FEIGN3 --> CORE
+    FEIGN4 --> CORE
     REST --> CACHE
     REST --> ACT
 

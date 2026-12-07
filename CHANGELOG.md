@@ -5,6 +5,27 @@ Todas las modificaciones notables de este proyecto se documentarán en este arch
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-07
+
+### Added
+
+- Módulo `política arancelaria` en umhub: `POST /api/tesoreria/umhub/persona/{numeroDocumento}/politicaArancelaria`
+  para solicitar la actualización (o simulación con `dryRun=true`) de la P.A. de un documento.
+- Slice hexagonal `politicaarancelaria` con dominio, caso de uso, fachada, adaptador Feign hacia
+  `tesoreria-core-service` (`POST /api/tesoreria/core/politicaArancelaria/persona/{personaId}`) y
+  controller propio. Sin persistencia, sin caché (es una mutación).
+- Respuesta `{success,data,mensaje}` en `snake_case` con contadores, `importe3_incremento` y
+  detalle por cuota informado por core.
+- El request hub → core no agrega usuario, contraseña ni token: usa la red interna y la seguridad
+  existente. Sólo propaga `X-Request-Id` para correlación.
+- Diagrama de secuencia `docs/diagrams/flujo-politica-arancelaria.mmd` y su inyección en
+  `generate-docs.yml`.
+
+### Changed
+
+- `pom.xml` y badge del README a `0.10.0`.
+- README: tabla de endpoints y descripción de módulos actualizada con `Política Arancelaria`.
+
 ## [0.9.1] - 2026-10-29
 
 ### Added
