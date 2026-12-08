@@ -3,6 +3,7 @@ package tesoreria.umhub.hexagonal.umhub.politicaarancelaria.infrastructure.web.m
 import org.springframework.stereotype.Component;
 import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.domain.model.ActualizacionPolitica;
 import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.domain.model.DetalleActualizacion;
+import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.domain.model.PreferenciaActualizada;
 import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.infrastructure.web.dto.PoliticaArancelariaWrappedResponse;
 
 @Component
@@ -63,6 +64,30 @@ public class PoliticaArancelariaDtoMapper {
                 .importe3Incremento(domain.getImporte3Incremento())
                 .detalles(domain.getDetalles() == null ? null
                         : domain.getDetalles().stream().map(this::toDetalle).toList())
+                .preferenciasVerificadas(domain.getPreferenciasVerificadas())
+                .preferenciasActualizadas(domain.getPreferenciasActualizadas())
+                .preferenciasConsistentes(domain.getPreferenciasConsistentes())
+                .preferenciasOmitidas(domain.getPreferenciasOmitidas())
+                .preferenciasError(domain.getPreferenciasError())
+                .preferencias(domain.getPreferencias() == null ? null
+                        : domain.getPreferencias().stream().map(this::toPreferencia).toList())
+                .build();
+    }
+
+    private PoliticaArancelariaWrappedResponse.Preferencia toPreferencia(PreferenciaActualizada domain) {
+        if (domain == null) {
+            return null;
+        }
+        return PoliticaArancelariaWrappedResponse.Preferencia.builder()
+                .cuota(domain.getCuota())
+                .estado(domain.getEstado())
+                .preferenceId(domain.getPreferenceId())
+                .initPoint(domain.getInitPoint())
+                .importeAntes(domain.getImporteAntes())
+                .importeDespues(domain.getImporteDespues())
+                .vencimientoAntes(domain.getVencimientoAntes())
+                .vencimientoDespues(domain.getVencimientoDespues())
+                .error(domain.getError())
                 .build();
     }
 
