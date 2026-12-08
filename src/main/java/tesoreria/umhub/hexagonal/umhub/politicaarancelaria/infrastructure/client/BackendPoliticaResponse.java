@@ -2,6 +2,7 @@ package tesoreria.umhub.hexagonal.umhub.politicaarancelaria.infrastructure.clien
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -11,6 +12,7 @@ import java.util.List;
 
 /** Respuesta camelCase del endpoint manual de core. */
 @Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -27,7 +29,15 @@ public class BackendPoliticaResponse {
     private BigDecimal importe3Incremento;
     private List<BackendDetalle> detalles;
 
+    private int preferenciasVerificadas;
+    private int preferenciasActualizadas;
+    private int preferenciasConsistentes;
+    private int preferenciasOmitidas;
+    private int preferenciasError;
+    private List<BackendPreferencia> preferencias;
+
     @Data
+    @Builder
     @NoArgsConstructor
     @AllArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -45,5 +55,23 @@ public class BackendPoliticaResponse {
         private String referenciaKey;
         private String regla;
         private BigDecimal valorReferencia;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class BackendPreferencia {
+        private Long chequeraCuotaId;
+        private String cuotaKey;
+        private String estado;
+        private String preferenceId;
+        private String initPoint;
+        private BigDecimal importeAntes;
+        private BigDecimal importeDespues;
+        private OffsetDateTime fechaVencimientoAntes;
+        private OffsetDateTime fechaVencimientoDespues;
+        private String error;
     }
 }
