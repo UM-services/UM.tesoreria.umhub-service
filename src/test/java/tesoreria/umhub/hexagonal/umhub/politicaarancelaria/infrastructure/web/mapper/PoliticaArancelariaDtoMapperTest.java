@@ -3,6 +3,7 @@ package tesoreria.umhub.hexagonal.umhub.politicaarancelaria.infrastructure.web.m
 import org.junit.jupiter.api.Test;
 import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.domain.model.ActualizacionPolitica;
 import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.domain.model.DetalleActualizacion;
+import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.domain.model.PreferenciaActualizada;
 import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.infrastructure.web.dto.PoliticaArancelariaWrappedResponse;
 
 import java.math.BigDecimal;
@@ -41,6 +42,21 @@ class PoliticaArancelariaDtoMapperTest {
                         .regla("MISMO_PRODUCTO")
                         .valorReferencia(new BigDecimal("211000.00"))
                         .build()))
+                .preferenciasVerificadas(2)
+                .preferenciasActualizadas(1)
+                .preferenciasConsistentes(1)
+                .preferenciasOmitidas(0)
+                .preferenciasError(0)
+                .preferencias(List.of(PreferenciaActualizada.builder()
+                        .cuota("15.400.1567.3.1.2")
+                        .estado("ACTUALIZADO")
+                        .preferenceId("pref-1")
+                        .initPoint("https://init/1")
+                        .importeAntes(new BigDecimal("192500.00"))
+                        .importeDespues(new BigDecimal("211000.00"))
+                        .vencimientoAntes(OffsetDateTime.of(2026, 5, 31, 0, 0, 0, 0, ZoneOffset.ofHours(-3)))
+                        .vencimientoDespues(OffsetDateTime.of(2026, 12, 17, 0, 0, 0, 0, ZoneOffset.ofHours(-3)))
+                        .build()))
                 .build();
     }
 
@@ -71,6 +87,24 @@ class PoliticaArancelariaDtoMapperTest {
         assertThat(detalle.isManualDespues()).isTrue();
         assertThat(detalle.getReferencia()).isEqualTo("15.400.1567.3.1.10");
         assertThat(detalle.getRegla()).isEqualTo("MISMO_PRODUCTO");
+    }
+
+    @Test
+    void mapeaPreferenciasSnakeCase() {
+        PoliticaArancelariaWrappedResponse.ActualizacionData data = mapper
+                .toResponse(domain(), "ok").getData();
+
+        assertThat(data.getPreferenciasVerificadas()).isEqualTo(2);
+        assertThat(data.getPreferenciasActualizadas()).isEqualTo(1);
+        assertThat(data.getPreferenciasConsistentes()).isEqualTo(1);
+        assertThat(data.getPreferencias()).singleElement().satisfies(preferencia -> {
+            assertThat(preferencia.getCuota()).isEqualTo("15.400.1567.3.1.2");
+            assertThat(preferencia.getEstado()).isEqualTo("ACTUALIZADO");
+            assertThat(preferencia.getPreferenceId()).isEqualTo("pref-1");
+            assertThat(preferencia.getInitPoint()).isEqualTo("https://init/1");
+            assertThat(preferencia.getImporteDespues()).isEqualByComparingTo("211000.00");
+            assertThat(preferencia.getVencimientoDespues()).isNotNull();
+        });
     }
 
     @Test

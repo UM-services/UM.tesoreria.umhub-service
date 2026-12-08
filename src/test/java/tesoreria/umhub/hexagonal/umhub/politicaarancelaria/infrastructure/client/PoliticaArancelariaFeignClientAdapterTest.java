@@ -25,16 +25,42 @@ class PoliticaArancelariaFeignClientAdapterTest {
             new PoliticaArancelariaFeignClientAdapter(feignClient);
 
     private BackendPoliticaResponse backend() {
-        return new BackendPoliticaResponse(
-                new BigDecimal("50478688"), 1, false, 8, 2, 0, 0, 0,
-                new BigDecimal("37000.00"),
-                List.of(new BackendPoliticaResponse.BackendDetalle(
-                        "15.400.1567.3.1.2", 1, "OK", null,
-                        new BigDecimal("192500.00"), new BigDecimal("211000.00"),
-                        OffsetDateTime.of(2026, 5, 31, 0, 0, 0, 0, ZoneOffset.ofHours(-3)),
-                        OffsetDateTime.of(2026, 12, 17, 0, 0, 0, 0, ZoneOffset.ofHours(-3)),
-                        (byte) 0, (byte) 1,
-                        "15.400.1567.3.1.10", "MISMO_PRODUCTO", new BigDecimal("211000.00"))));
+        return BackendPoliticaResponse.builder()
+                .personaId(new BigDecimal("50478688"))
+                .documentoId(1)
+                .dryRun(false)
+                .cuotasEvaluadas(8)
+                .cuotasActualizadas(2)
+                .importe3Incremento(new BigDecimal("37000.00"))
+                .detalles(List.of(BackendPoliticaResponse.BackendDetalle.builder()
+                        .cuotaKey("15.400.1567.3.1.2")
+                        .documentoId(1)
+                        .estado("OK")
+                        .importe3Antes(new BigDecimal("192500.00"))
+                        .importe3Despues(new BigDecimal("211000.00"))
+                        .vencimiento3Antes(OffsetDateTime.of(2026, 5, 31, 0, 0, 0, 0, ZoneOffset.ofHours(-3)))
+                        .vencimiento3Despues(OffsetDateTime.of(2026, 12, 17, 0, 0, 0, 0, ZoneOffset.ofHours(-3)))
+                        .manualAntes((byte) 0)
+                        .manualDespues((byte) 1)
+                        .referenciaKey("15.400.1567.3.1.10")
+                        .regla("MISMO_PRODUCTO")
+                        .valorReferencia(new BigDecimal("211000.00"))
+                        .build()))
+                .preferenciasVerificadas(2)
+                .preferenciasActualizadas(1)
+                .preferenciasConsistentes(1)
+                .preferencias(List.of(BackendPoliticaResponse.BackendPreferencia.builder()
+                        .chequeraCuotaId(12345L)
+                        .cuotaKey("15.400.1567.3.1.2")
+                        .estado("ACTUALIZADO")
+                        .preferenceId("pref-1")
+                        .initPoint("https://init/1")
+                        .importeAntes(new BigDecimal("192500.00"))
+                        .importeDespues(new BigDecimal("211000.00"))
+                        .fechaVencimientoAntes(OffsetDateTime.of(2026, 5, 31, 0, 0, 0, 0, ZoneOffset.ofHours(-3)))
+                        .fechaVencimientoDespues(OffsetDateTime.of(2026, 12, 17, 0, 0, 0, 0, ZoneOffset.ofHours(-3)))
+                        .build()))
+                .build();
     }
 
     @Test
@@ -58,6 +84,16 @@ class PoliticaArancelariaFeignClientAdapterTest {
             assertThat(detalle.isManualDespues()).isTrue();
             assertThat(detalle.getReferencia()).isEqualTo("15.400.1567.3.1.10");
             assertThat(detalle.getRegla()).isEqualTo("MISMO_PRODUCTO");
+        });
+        assertThat(resultado.getPreferenciasVerificadas()).isEqualTo(2);
+        assertThat(resultado.getPreferenciasActualizadas()).isEqualTo(1);
+        assertThat(resultado.getPreferenciasConsistentes()).isEqualTo(1);
+        assertThat(resultado.getPreferencias()).singleElement().satisfies(preferencia -> {
+            assertThat(preferencia.getCuota()).isEqualTo("15.400.1567.3.1.2");
+            assertThat(preferencia.getEstado()).isEqualTo("ACTUALIZADO");
+            assertThat(preferencia.getPreferenceId()).isEqualTo("pref-1");
+            assertThat(preferencia.getInitPoint()).isEqualTo("https://init/1");
+            assertThat(preferencia.getImporteDespues()).isEqualByComparingTo("211000.00");
         });
     }
 
@@ -86,12 +122,16 @@ class PoliticaArancelariaFeignClientAdapterTest {
     @Test
     void importeIncrementoNuloSeNormalizaACero() {
         when(feignClient.actualizar(eq("50478688"), any())).thenReturn(
-                new BackendPoliticaResponse(new BigDecimal("50478688"), 1, true,
-                        0, 0, 0, 0, 0, null, null));
+                BackendPoliticaResponse.builder()
+                        .personaId(new BigDecimal("50478688"))
+                        .documentoId(1)
+                        .dryRun(true)
+                        .build());
 
         ActualizacionPolitica resultado = adapter.actualizar("50478688", null, true);
 
         assertThat(resultado.getImporte3Incremento()).isEqualByComparingTo("0");
         assertThat(resultado.getDetalles()).isEmpty();
+        assertThat(resultado.getPreferencias()).isEmpty();
     }
 }

@@ -29,8 +29,9 @@ sequenceDiagram
                 SVC->>UC: actualizar(...)
                 UC->>AD: actualizar(...)
                 AD->>CORE: OpenFeign POST /api/tesoreria/core/politicaArancelaria/persona/{documento}
+                Note over AD,CORE: core aplica la P.A. y actualiza las preferencias MP
                 alt 200
-                    CORE-->>AD: PoliticaArancelariaPersonaResponse
+                    CORE-->>AD: PoliticaArancelariaPersonaResponse (incluye preferencias)
                     AD-->>PC: ActualizacionPolitica
                     PC-->>C: 200 {success:true, data, mensaje}
                 else 404

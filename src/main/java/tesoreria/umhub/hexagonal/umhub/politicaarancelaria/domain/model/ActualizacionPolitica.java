@@ -27,4 +27,11 @@ public class ActualizacionPolitica {
     private int seriesOmitidas;
     private BigDecimal importe3Incremento;
     private List<DetalleActualizacion> detalles;
+
+    private int preferenciasVerificadas;
+    private int preferenciasActualizadas;
+    private int preferenciasConsistentes;
+    private int preferenciasOmitidas;
+    private int preferenciasError;
+    private List<PreferenciaActualizada> preferencias;
 }

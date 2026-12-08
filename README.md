@@ -11,7 +11,7 @@
 ![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0-%2361DAFB?logo=openapiinitiative)
 ![JUnit](https://img.shields.io/badge/JUnit-6.0.3-%2325A162?logo=junit5)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-%232088FF?logo=githubactions)
-![Version 0.10.0](https://img.shields.io/badge/Version-0.10.0-%23333?logo=semver)
+![Version 0.11.0](https://img.shields.io/badge/Version-0.11.0-%23333?logo=semver)
 
 Microservicio de concentrador (hub) para el sistema de tesorería de la Universidad de Mendoza. Actúa como punto de integración centralizado, exponiendo funcionalidades mediante una API REST (restringida por API Key) y siguiendo una arquitectura hexagonal con puertos y adaptadores. Incluye los módulos `Campaña`, `ReservaVacante`, `Consulta` (datos personales + deuda por número de documento) y `Política Arancelaria` (aplicación de la P.A. por documento), cada uno con su propio modelo de dominio, casos de uso e infraestructura. Utiliza OpenFeign para la comunicación con otros microservicios del ecosistema y Apache Kafka para el procesamiento asincrónico de eventos de pago, con notificaciones integradas al webhook de n8n.
 
@@ -115,6 +115,12 @@ Body (el `dryRun` es obligatorio para evitar escrituras accidentales):
   cuotas elegibles.
 - Respuesta: `{ "success": bool, "data": { ... }, "mensaje": "..." }` con claves en `snake_case`.
   `data` incluye contadores, `importe3_incremento` y el detalle informado por core para cada cuota.
+  Además informa el resultado de las preferencias de Mercado Pago de las cuotas afectadas:
+  `preferencias_verificadas`, `preferencias_actualizadas`, `preferencias_consistentes`,
+  `preferencias_omitidas`, `preferencias_error` y `preferencias[]` con `cuota`, `estado`,
+  `preference_id`, `init_point`, `importe_antes/despues`, `vencimiento_antes/despues` y `error`.
+  Las preferencias se actualizan en la misma llamada después de la P.A., conservando el
+  `init_point` existente; con `dryRun: true` no se tocan.
 - Errores: documento inválido, `dryRun` ausente o `documentoId <= 0` → `400`; persona inexistente
   → `404`; error de negocio de core (`400`/`422`) se propaga con ese status; cualquier otro fallo
   de integración (incluido `401`/`403` si core exige identidad) → `502`.
@@ -134,7 +140,7 @@ La documentación incluye los siguientes diagramas Mermaid:
 | Flujo Reserva Vacante | `docs/diagrams/flujo-reservavacante.mmd` | Flujo hexagonal del módulo ReservaVacante |
 | Consulta Reserva Vacante | `docs/diagrams/flujo-consulta-reservavacante.mmd` | Secuencia HTTP de consulta de estado de reserva |
 | Consulta Persona y Deuda | `docs/diagrams/flujo-consulta-persona-deuda.mmd` | Secuencia HTTP de consulta por número de documento vía core |
-| Actualización P.A. | `docs/diagrams/flujo-politica-arancelaria.mmd` | Secuencia HTTP de actualización de P.A. por documento vía core |
+| Actualización P.A. | `docs/diagrams/flujo-politica-arancelaria.mmd` | Secuencia HTTP de actualización de P.A. por documento vía core, con sincronización de preferencias de Mercado Pago |
 | Flujo Pago Kafka | `docs/diagrams/flujo-pago-kafka.mmd` | Flujo idempotente de eventos de pago: claim en core, notificación a n8n, liberación y derivación a `payment-processed.DLT` |
 
 ## Documentación

@@ -5,6 +5,27 @@ Todas las modificaciones notables de este proyecto se documentarán en este arch
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-08
+
+### Added
+
+- `POST /api/tesoreria/umhub/persona/{numeroDocumento}/politicaArancelaria`: la respuesta ahora
+  informa el resultado de las preferencias de Mercado Pago de las cuotas afectadas por la P.A.:
+  `preferencias_verificadas`, `preferencias_actualizadas`, `preferencias_consistentes`,
+  `preferencias_omitidas`, `preferencias_error` y `preferencias[]` (`cuota`, `estado`,
+  `preference_id`, `init_point`, `importe_antes/despues`, `vencimiento_antes/despues`, `error`).
+  Los campos son aditivos; consumidores previos siguen funcionando.
+- Modelo de dominio `PreferenciaActualizada` y DTO `BackendPreferencia` para propagar el detalle de
+  cada preferencia desde `tesoreria-core-service`, con vencimientos en formato
+  `yyyy-MM-dd'T'HH:mm:ssXXX` y claves en `snake_case`.
+
+### Changed
+
+- El hub mapea y propaga los nuevos campos; `dryRun: true` sigue sin tocar preferencias.
+- `pom.xml` y badge del README a `0.11.0`.
+- Tests del adaptador Feign y del mapper ampliados para cubrir los contadores y el detalle de
+  preferencias.
+
 ## [0.10.0] - 2026-12-07
 
 ### Added

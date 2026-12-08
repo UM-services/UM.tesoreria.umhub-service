@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.domain.model.ActualizacionPolitica;
 import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.domain.model.DetalleActualizacion;
+import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.domain.model.PreferenciaActualizada;
 import tesoreria.umhub.hexagonal.umhub.politicaarancelaria.domain.ports.out.PoliticaArancelariaExternalService;
 
 import java.math.BigDecimal;
@@ -44,6 +45,30 @@ public class PoliticaArancelariaFeignClientAdapter implements PoliticaArancelari
                         ? BigDecimal.ZERO : response.getImporte3Incremento())
                 .detalles(response.getDetalles() == null ? List.of()
                         : response.getDetalles().stream().map(this::toDetalle).toList())
+                .preferenciasVerificadas(response.getPreferenciasVerificadas())
+                .preferenciasActualizadas(response.getPreferenciasActualizadas())
+                .preferenciasConsistentes(response.getPreferenciasConsistentes())
+                .preferenciasOmitidas(response.getPreferenciasOmitidas())
+                .preferenciasError(response.getPreferenciasError())
+                .preferencias(response.getPreferencias() == null ? List.of()
+                        : response.getPreferencias().stream().map(this::toPreferencia).toList())
+                .build();
+    }
+
+    private PreferenciaActualizada toPreferencia(BackendPoliticaResponse.BackendPreferencia preferencia) {
+        if (preferencia == null) {
+            return null;
+        }
+        return PreferenciaActualizada.builder()
+                .cuota(preferencia.getCuotaKey())
+                .estado(preferencia.getEstado())
+                .preferenceId(preferencia.getPreferenceId())
+                .initPoint(preferencia.getInitPoint())
+                .importeAntes(preferencia.getImporteAntes())
+                .importeDespues(preferencia.getImporteDespues())
+                .vencimientoAntes(preferencia.getFechaVencimientoAntes())
+                .vencimientoDespues(preferencia.getFechaVencimientoDespues())
+                .error(preferencia.getError())
                 .build();
     }
 
