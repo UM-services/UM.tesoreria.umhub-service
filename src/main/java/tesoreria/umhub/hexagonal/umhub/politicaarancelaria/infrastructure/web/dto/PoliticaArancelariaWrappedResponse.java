@@ -54,6 +54,54 @@ public class PoliticaArancelariaWrappedResponse {
         private BigDecimal importe3Incremento;
 
         private List<Detalle> detalles;
+
+        @JsonProperty("preferencias_verificadas")
+        private int preferenciasVerificadas;
+
+        @JsonProperty("preferencias_actualizadas")
+        private int preferenciasActualizadas;
+
+        @JsonProperty("preferencias_consistentes")
+        private int preferenciasConsistentes;
+
+        @JsonProperty("preferencias_omitidas")
+        private int preferenciasOmitidas;
+
+        @JsonProperty("preferencias_error")
+        private int preferenciasError;
+
+        private List<Preferencia> preferencias;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Preferencia {
+        private String cuota;
+        private String estado;
+
+        @JsonProperty("preference_id")
+        private String preferenceId;
+
+        @JsonProperty("init_point")
+        private String initPoint;
+
+        @JsonProperty("importe_antes")
+        private BigDecimal importeAntes;
+
+        @JsonProperty("importe_despues")
+        private BigDecimal importeDespues;
+
+        @JsonProperty("vencimiento_antes")
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssXXX")
+        private OffsetDateTime vencimientoAntes;
+
+        @JsonProperty("vencimiento_despues")
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssXXX")
+        private OffsetDateTime vencimientoDespues;
+
+        private String error;
     }
 
     @Data
