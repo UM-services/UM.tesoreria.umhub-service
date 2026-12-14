@@ -11,8 +11,8 @@ It follows **Hexagonal Architecture** (ports and adapters) with four slices (bou
 ## Stack
 
 - **Java 25** (do not use older APIs when a modern alternative exists) + **Lombok**
-- **Spring Boot 4.1.x** (parent `spring-boot-starter-parent`; Jackson is `tools.jackson.*`, NOT `com.fasterxml.jackson.databind` in new configuration — see the note under Kafka)
-- **Spring Cloud 2025.1.4**: Consul discovery, OpenFeign (+ feign-hc5)
+- **Spring Boot 4.2.x** (parent `spring-boot-starter-parent`; Jackson 3 es `tools.jackson.*`; no usar `com.fasterxml.jackson.databind` — sólo `jackson-annotations` 2.x — ver la nota bajo Kafka)
+- **Spring Cloud 2026.0.0**: Consul discovery, OpenFeign (+ feign-hc5)
 - **Kafka** (`spring-boot-starter-kafka`), **Caffeine cache**, **SpringDoc OpenAPI**, **Actuator**
 - **Maven** with wrapper (`./mvnw`); **JaCoCo** + **SonarCloud** (organization `um-services`)
 - Multi-stage Docker packaging (JRE 25 Alpine, non-root user)
