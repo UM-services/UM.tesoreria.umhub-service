@@ -5,6 +5,20 @@ Todas las modificaciones notables de este proyecto se documentarán en este arch
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.1] - 2026-12-14
+
+### Changed
+
+- Spring Boot (parent) actualizado de `4.1.2` a `4.2.0`.
+- Spring Cloud actualizado de `2025.1.4` a `2026.0.0`.
+- `springdoc-openapi-starter-webmvc-ui` actualizado de `3.1.1` a `3.3.0`.
+- `jacoco-maven-plugin` actualizado de `0.8.15` a `0.8.16`.
+- `AGENTS.md`: stack actualizado a Spring Boot 4.2.x y Spring Cloud 2026.0.0, con la nota
+  sobre Jackson 3 (`tools.jackson.*`).
+- `pom.xml`, badge de versión y stack del README actualizados a `0.11.1`.
+
+Sin cambios de API, endpoints, contrato HTTP ni comportamiento.
+
 ## [0.11.0] - 2026-12-08
 
 ### Added
