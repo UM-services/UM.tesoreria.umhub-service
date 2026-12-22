@@ -5,6 +5,29 @@ Todas las modificaciones notables de este proyecto se documentarán en este arch
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-12-22
+
+### Added
+
+- Alta de reserva de vacante (`POST /api/tesoreria/umhub/reservaVacante/vacante/add`): validación
+  local de `tipo_documento`, `campanha_id` y `numero_documento` con respuesta `400`
+  `{success:false, mensaje:"..."}` que indica el campo faltante o inválido.
+- Mapeo de `FeignException` de core: los rechazos `4xx` (`400`/`422`) se devuelven como `400` con el
+  detalle del backend (sin exponer `500` al cliente); los fallos de integración (`5xx`, timeout o
+  conexión) se devuelven como `502`.
+- Consulta de estado: reserva inexistente o `404` de core responde `404` con respuesta envuelta;
+  `4xx` de core responde `400` y los fallos de integración `502`.
+
+### Changed
+
+- `ReservaVacanteController` captura `FeignException` en alta y consulta de estado y registra el
+  status del backend.
+- README y diagramas `docs/diagrams/flujo-creacion-reservavacante.mmd` y
+  `docs/diagrams/flujo-consulta-reservavacante.mmd` actualizados; el pipeline de docs
+  (`generate-docs.yml`) incluye el nuevo diagrama; versión `pom.xml` y badge a `0.12.0`.
+- Corregido `docs/diagrams/flujo-politica-arancelaria.mmd`: una línea en blanco final dejaba la
+  cerca de cierre Markdown dentro del HTML generado y provocaba un error de render Mermaid.
+
 ## [0.11.1] - 2026-12-14
 
 ### Changed

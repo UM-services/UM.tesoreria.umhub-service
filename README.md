@@ -11,7 +11,7 @@
 ![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0-%2361DAFB?logo=openapiinitiative)
 ![JUnit](https://img.shields.io/badge/JUnit-6.0.3-%2325A162?logo=junit5)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-%232088FF?logo=githubactions)
-![Version 0.11.1](https://img.shields.io/badge/Version-0.11.1-%23333?logo=semver)
+![Version 0.12.0](https://img.shields.io/badge/Version-0.12.0-%23333?logo=semver)
 
 Microservicio de concentrador (hub) para el sistema de tesorería de la Universidad de Mendoza. Actúa como punto de integración centralizado, exponiendo funcionalidades mediante una API REST (restringida por API Key) y siguiendo una arquitectura hexagonal con puertos y adaptadores. Incluye los módulos `Campaña`, `ReservaVacante`, `Consulta` (datos personales + deuda por número de documento) y `Política Arancelaria` (aplicación de la P.A. por documento), cada uno con su propio modelo de dominio, casos de uso e infraestructura. Utiliza OpenFeign para la comunicación con otros microservicios del ecosistema y Apache Kafka para el procesamiento asincrónico de eventos de pago, con notificaciones integradas al webhook de n8n.
 
@@ -73,6 +73,27 @@ Todos los endpoints requieren el header `X-API-Key` con la clave configurada.
 |--------|----------|-------------|
 | `POST` | `/api/tesoreria/umhub/reservaVacante/vacante/add` | Crear una nueva reserva de vacante |
 | `GET` | `/api/tesoreria/umhub/reservaVacante/reserva/status/{id}` | Consultar el estado de una reserva de vacante |
+
+Body esperado para el alta (claves `snake_case` obligatorias: `tipo_documento`, `numero_documento`,
+`campanha_id`; `nombre`, `apellido`, `email` e `importe` opcionales):
+
+```json
+{
+  "tipo_documento": 1,
+  "numero_documento": "30123456",
+  "nombre": "Maria",
+  "apellido": "Garcia",
+  "email": "maria@example.com",
+  "campanha_id": "550e8400-e29b-41d4-a716-446655440000",
+  "importe": 20000
+}
+```
+
+- Respuesta exitosa: `201` con `{ "success": true, "data": { ... }, "mensaje": "..." }` y claves
+  `snake_case`.
+- Errores: faltantes o `numero_documento` sin dígitos → `400` con `{ "success": false, "mensaje": "..." }`;
+  rechazo `4xx` de core (incluido `422`) → `400` con el detalle del backend; consulta inexistente
+  → `404`; cualquier fallo de integración (`5xx`, timeout o conexión) → `502`.
 
 ### Consulta de Persona y Deuda (solo lectura)
 
@@ -137,6 +158,7 @@ La documentación incluye los siguientes diagramas Mermaid:
 | Arquitectura General | `docs/diagrams/arquitectura-general.mmd` | Visión general del ecosistema y módulos hexagonales |
 | Flujo Campaña | `docs/diagrams/flujo-campanha.mmd` | Flujo hexagonal del módulo Campaña |
 | Flujo Creación Campaña | `docs/diagrams/flujo-creacion-campanha.mmd` | Secuencia HTTP de creación de campaña |
+| Creación Reserva Vacante | `docs/diagrams/flujo-creacion-reservavacante.mmd` | Secuencia HTTP de alta de reserva con validación local y mapeo de errores |
 | Flujo Reserva Vacante | `docs/diagrams/flujo-reservavacante.mmd` | Flujo hexagonal del módulo ReservaVacante |
 | Consulta Reserva Vacante | `docs/diagrams/flujo-consulta-reservavacante.mmd` | Secuencia HTTP de consulta de estado de reserva |
 | Consulta Persona y Deuda | `docs/diagrams/flujo-consulta-persona-deuda.mmd` | Secuencia HTTP de consulta por número de documento vía core |
