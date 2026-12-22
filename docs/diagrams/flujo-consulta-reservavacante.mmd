@@ -17,13 +17,22 @@ sequenceDiagram
         H->>CON: Descubrir tesoreria-core-service
         CON-->>H: Dirección del servicio
         H->>CORE: Llamada OpenFeign (getReservaVacanteStatus)
-        CORE-->>H: BackendReservaVacanteResponse
-        alt Reserva no encontrada
-            H-->>GW: 404 Not Found
-            GW-->>C: Error: reserva no encontrada
-        else Reserva encontrada
+        alt 200 OK
+            CORE-->>H: BackendReservaVacanteResponse
             H-->>GW: ReservaVacanteWrappedResponse
             GW-->>C: 200 OK (estado consultado)
+        else 404 o reserva inexistente
+            CORE-->>H: Reserva no encontrada
+            H-->>GW: 404 {success:false}
+            GW-->>C: Reserva vacante no encontrada
+        else 4xx distinto de 404
+            CORE-->>H: Error de solicitud
+            H-->>GW: 400 {success:false, mensaje}
+            GW-->>C: Solicitud inválida
+        else 5xx / timeout / conexión
+            CORE-->>H: Error de integración
+            H-->>GW: 502 {success:false}
+            GW-->>C: Servicio no disponible
         end
     end
 ```
