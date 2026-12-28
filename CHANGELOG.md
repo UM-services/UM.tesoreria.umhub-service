@@ -5,6 +5,24 @@ Todas las modificaciones notables de este proyecto se documentarán en este arch
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.1] - 2026-12-28
+
+### Changed
+
+- `Dockerfile` simplificado a imagen runtime-only (`eclipse-temurin:25-jre-alpine`): el JAR se
+  compila fuera de Docker y se copia desde `target/`; se agregó `.dockerignore` con contexto
+  mínimo.
+- Workflows `maven.yml`, `deploy-develop.yml` y `deploy-staging.yml`: el job de verificación sube
+  el JAR como artefacto (`target/um.tesoreria.umhub-service.jar`) y el job `build-image` lo
+  descarga antes de construir la imagen; `maven.yml` agrega `needs: build-and-analyze`;
+  Surefire corre con `forkCount=2` en CI (`-Dsurefire.forkCount=2`).
+- `pom.xml`: configuración explícita de `maven-surefire-plugin` (`surefire.forkCount` con
+  `1` por defecto en local y `reuseForks=true`).
+- `README.md`: Docker documentado como imagen runtime-only con paso previo de compilación del JAR
+  y versión actualizada a `0.12.1`.
+
+Sin cambios de API, endpoints, contrato HTTP ni comportamiento de la aplicación.
+
 ## [0.12.0] - 2026-12-22
 
 ### Added
