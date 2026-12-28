@@ -11,7 +11,7 @@
 ![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0-%2361DAFB?logo=openapiinitiative)
 ![JUnit](https://img.shields.io/badge/JUnit-6.0.3-%2325A162?logo=junit5)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-%232088FF?logo=githubactions)
-![Version 0.12.0](https://img.shields.io/badge/Version-0.12.0-%23333?logo=semver)
+![Version 0.12.1](https://img.shields.io/badge/Version-0.12.1-%23333?logo=semver)
 
 Microservicio de concentrador (hub) para el sistema de tesorería de la Universidad de Mendoza. Actúa como punto de integración centralizado, exponiendo funcionalidades mediante una API REST (restringida por API Key) y siguiendo una arquitectura hexagonal con puertos y adaptadores. Incluye los módulos `Campaña`, `ReservaVacante`, `Consulta` (datos personales + deuda por número de documento) y `Política Arancelaria` (aplicación de la P.A. por documento), cada uno con su propio modelo de dominio, casos de uso e infraestructura. Utiliza OpenFeign para la comunicación con otros microservicios del ecosistema y Apache Kafka para el procesamiento asincrónico de eventos de pago, con notificaciones integradas al webhook de n8n.
 
@@ -30,7 +30,7 @@ Microservicio de concentrador (hub) para el sistema de tesorería de la Universi
 - **Apache Kafka** — consumer idempotente de eventos `payment-processed` (claim de la notificación en core) con reintentos con backoff y `payment-processed.DLT`; los consumers arrancan en `latest` por defecto (`SPRING_KAFKA_CONSUMER_AUTO_OFFSET_RESET`) y el DLT se publica con el JSON del evento, sin el header `__TypeId__`
 - **n8n Webhook** — notificación de pagos procesados vía Feign a n8n
 - **Actuator** — métricas y monitoreo
-- **Docker** — imagen multi-etapa con JRE 25 Alpine
+- **Docker** — imagen runtime-only con JRE 25 Alpine (el JAR se compila fuera de Docker)
 
 ## Requisitos
 
@@ -51,10 +51,18 @@ Microservicio de concentrador (hub) para el sistema de tesorería de la Universi
 
 ## Docker
 
+La imagen es runtime-only (`eclipse-temurin:25-jre-alpine`): requiere el JAR compilado en `target/` antes de construirla (ver `.dockerignore`, que excluye fuentes y sólo incluye `target/um.tesoreria.umhub-service.jar`).
+
 ```bash
+# Compilar el JAR fuera de Docker
+./mvnw -DskipTests package
+
+# Construir y ejecutar la imagen
 docker build -t umhub-service .
 docker run -p 8080:8080 umhub-service
 ```
+
+En CI el JAR se genera una sola vez en el job de verificación (`mvn -B verify`) y se pasa al job `build-image` como artefacto.
 
 ## API
 
