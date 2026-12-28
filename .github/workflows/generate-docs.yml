@@ -125,6 +125,18 @@ jobs:
               </div>
           EOF
 
+          # --- Inject ReservaVacante creation sequence diagram ---
+          cat >> docs/index.html << 'EOF'
+              <div id="reserva-vacante-create-flow" class="section">
+                  <h2>📝 Diagrama de Secuencia: Alta de Reserva de Vacante</h2>
+                  <div class="mermaid">
+          EOF
+          sed '1d;$d' docs/diagrams/flujo-creacion-reservavacante.mmd >> docs/index.html
+          cat >> docs/index.html << 'EOF'
+                  </div>
+              </div>
+          EOF
+
           # --- Inject ReservaVacante status query sequence diagram ---
           cat >> docs/index.html << 'EOF'
               <div id="reserva-vacante-status-query" class="section">
@@ -309,7 +321,7 @@ jobs:
           fi
 
       - name: Upload artifacts
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: docs
 

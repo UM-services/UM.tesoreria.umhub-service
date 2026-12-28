@@ -53,4 +53,43 @@ public class ReservaVacanteDtoMapper {
                 .mensaje(message)
                 .build();
     }
+
+    public ReservaVacanteWrappedResponse toMissingRequest() {
+        return error("Solicitud de reserva vacante requerida");
+    }
+
+    public ReservaVacanteWrappedResponse toMissingTipoDocumento() {
+        return error("Falta tipo_documento");
+    }
+
+    public ReservaVacanteWrappedResponse toMissingCampanhaId() {
+        return error("Falta campanha_id");
+    }
+
+    public ReservaVacanteWrappedResponse toMissingNumeroDocumento() {
+        return error("Falta numero_documento");
+    }
+
+    public ReservaVacanteWrappedResponse toInvalidNumeroDocumento() {
+        return error("numero_documento debe contener al menos un digito");
+    }
+
+    public ReservaVacanteWrappedResponse toErrorResponse(String mensaje) {
+        return error(mensaje);
+    }
+
+    public ReservaVacanteWrappedResponse toReservaNotFound() {
+        return error("Reserva vacante no encontrada");
+    }
+
+    public ReservaVacanteWrappedResponse toBackendUnavailable() {
+        return error("El servicio de tesoreria no esta disponible en este momento");
+    }
+
+    private ReservaVacanteWrappedResponse error(String mensaje) {
+        return ReservaVacanteWrappedResponse.builder()
+                .success(false)
+                .mensaje(mensaje)
+                .build();
+    }
 }

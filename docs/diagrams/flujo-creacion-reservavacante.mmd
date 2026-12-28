@@ -1,0 +1,35 @@
+```mermaid
+sequenceDiagram
+    participant C as Cliente
+    participant GW as API Gateway
+    participant AKF as API Key Filter
+    participant H as umhub-service
+    participant CON as Consul
+    participant CORE as tesoreria-core-service
+
+    C->>GW: POST /api/tesoreria/umhub/reservaVacante/vacante/add
+    GW->>AKF: Validar X-API-Key
+    alt API Key inválida
+        AKF-->>C: 401 Unauthorized
+    else API Key válida
+        AKF->>H: Reenviar solicitud
+        H->>H: Valida tipo_documento, campanha_id y numero_documento
+        alt Request inválido
+            H-->>C: 400 {success:false, mensaje:"Falta ..."}
+        else Request válido
+            H->>CON: Descubrir tesoreria-core-service
+            CON-->>H: Dirección del servicio
+            H->>CORE: OpenFeign POST /api/tesoreria/core/umhub/reservaVacante/
+            alt 201 Created
+                CORE-->>H: BackendReservaVacanteResponse
+                H-->>C: 201 {success:true, data, mensaje}
+            else 4xx (400 / 422)
+                CORE-->>H: error de validación
+                H-->>C: 400 {success:false, mensaje con detalle}
+            else 5xx / timeout / conexión
+                CORE-->>H: error de integración
+                H-->>C: 502 {success:false, mensaje}
+            end
+        end
+    end
+```
