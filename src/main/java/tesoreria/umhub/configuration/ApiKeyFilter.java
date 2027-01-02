@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 @Component
 @Order(1)
@@ -24,7 +26,10 @@ public class ApiKeyFilter extends OncePerRequestFilter {
 
         String requestApiKey = request.getHeader("X-API-Key");
 
-        if (requestApiKey == null || !requestApiKey.equals(apiKey)) {
+        boolean valid = requestApiKey != null && apiKey != null && !apiKey.isBlank()
+                && MessageDigest.isEqual(apiKey.getBytes(StandardCharsets.UTF_8),
+                        requestApiKey.getBytes(StandardCharsets.UTF_8));
+        if (!valid) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json");
             response.setCharacterEncoding("UTF-8");

@@ -5,6 +5,44 @@ Todas las modificaciones notables de este proyecto se documentarán en este arch
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2027-01-02
+
+### Added
+
+- Dependencia `spring-security-oauth2-jose` y configuración de seguridad JWT
+  (`SecurityConfiguration`, `JwtAuthenticationFilter`): valida `Authorization: Bearer` contra el
+  JWKS de core (`app.security.jwk-set-uri`), issuer (`app.security.issuer`, default
+  `tesoreria-core`) y audiencias (`app.security.audiences`, default
+  `tesoreria,tesoreria-umhub-service`). Las rutas públicas (`/actuator/health`,
+  `/actuator/health/**`, `/error` y `/api/tesoreria/umhub/**`) siguen sin exigir JWT.
+- Autorización por permisos: anotación `@RequierePermiso` (`value`, `permitirServicio=true`),
+  `PermisoInterceptor` y `PermisoEvaluator` (consulta
+  `GET /api/tesoreria/core/permisoEfectivo/usuario/{userId}` con el Bearer del usuario y caché
+  de 60 s; `ROLE_SERVICE` habilitado según `permitirServicio`). Ningún endpoint está anotado aún.
+- `FeignAuthorizationConfig` + `ServiceTokenClient`: reenvían el `Authorization` entrante a las
+  llamadas Feign y, sin header/request HTTP, solicitan y cachean un JWT de servicio de core
+  (`POST /api/tesoreria/core/auth/service-token`, `APP_SERVICE_CLIENT_ID` /
+  `APP_SERVICE_CLIENT_SECRET`) para destinos del ecosistema; destinos externos como n8n no
+  reciben JWT de servicio.
+- `src/test/resources/application.yml` con `app.security.enabled=false` para los tests.
+
+### Changed
+
+- `ApiKeyFilter`: la comparación de `X-API-Key` usa `MessageDigest.isEqual` (tiempo constante)
+  y rechaza la solicitud si `app.api-key` está vacía o es nula. Se eliminó la clave por defecto
+  de `bootstrap.yml`: `APP_API_KEY` ahora es obligatoria.
+- `bootstrap.yml`: `app.logging` pasa de `debug` a `info` (configurable con `APP_LOGGING`);
+  Actuator expone únicamente `health,info` con probes habilitados y `show-details: never`;
+  SpringDoc API docs/Swagger UI quedan deshabilitados por defecto y se habilitan con
+  `APP_SWAGGER_ENABLED=true`.
+- `PoliticaArancelariaController`: el log de error de actualización de P.A. dejó de incluir el
+  número de documento (dato PII); registra sólo el status.
+- Documentación: README (badges, seguridad JWT/permisos, configuración, P.A. y diagramas),
+  diagrama de arquitectura general, flujo de P.A., flujo Kafka y nuevo diagrama
+  `docs/diagrams/flujo-seguridad-autenticacion.mmd` incorporado a `generate-docs.yml` (que además
+  agrega un favicon inline para evitar el 404 de `favicon.ico` en el visor); versión `0.13.0`
+  en `pom.xml` y badge del README.
+
 ## [0.12.1] - 2026-12-28
 
 ### Changed

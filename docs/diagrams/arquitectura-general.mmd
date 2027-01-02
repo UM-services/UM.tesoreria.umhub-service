@@ -8,6 +8,11 @@ graph TD
     subgraph "umhub-service"
         AKF[API Key Filter]
         RL[Rate Limit Filter]
+        JWTF[JWT Authentication Filter]
+        PERM[Permiso Interceptor]
+        PEVAL[Permiso Evaluator]
+        FEIGN_AUTH[Feign Authorization Config]
+        STOKEN[Service Token Client]
         REST[API REST - Spring Web]
         
         subgraph "Campaña Module (Hexagonal)"
@@ -75,13 +80,18 @@ graph TD
     CLIENT[Cliente] --> GW
     GW --> AKF
     AKF -->|X-API-Key válida| RL
-    AKF -->|X-API-Key inválida| REJ[401 Unauthorized]
-    RL -->|Dentro del límite| REST
+    AKF -->|X-API-Key inválida o ausente| REJ[401 Unauthorized]
+    RL -->|Dentro del límite| JWTF
     RL -->|Límite excedido| RL429[429 Too Many Requests]
-    REST --> CTRL
-    REST --> CTRL2
-    REST --> CTRL3
-    REST --> CTRL4
+    JWTF -->|Ruta pública o JWT válido| REST
+    JWTF -->|JWT inválido en ruta protegida| REJ401[401 Token requerido]
+    REST --> PERM
+    PERM -->|Handler sin permiso requerido o autorizado| CTRL
+    PERM --> CTRL2
+    PERM --> CTRL3
+    PERM --> CTRL4
+    PERM -.->|"@RequierePermiso"| PEVAL
+    PEVAL -->|GET /permisoEfectivo/usuario/userId| CORE
     CTRL --> SVC
     CTRL2 --> SVC2
     CTRL3 --> SVC3
@@ -102,10 +112,13 @@ graph TD
     ADAPT2 --> FEIGN2
     ADAPT3 --> FEIGN3
     ADAPT4 --> FEIGN4
-    FEIGN --> CORE
-    FEIGN2 --> CORE
-    FEIGN3 --> CORE
-    FEIGN4 --> CORE
+    FEIGN --> FEIGN_AUTH
+    FEIGN2 --> FEIGN_AUTH
+    FEIGN3 --> FEIGN_AUTH
+    FEIGN4 --> FEIGN_AUTH
+    FEIGN_AUTH -->|Authorization entrante o JWT de servicio| CORE
+    FEIGN_AUTH -.->|Sin header ni request HTTP| STOKEN
+    STOKEN -->|POST /auth/service-token| CORE
     REST --> CACHE
     REST --> ACT
 

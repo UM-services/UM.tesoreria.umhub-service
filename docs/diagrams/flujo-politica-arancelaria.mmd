@@ -8,6 +8,8 @@ sequenceDiagram
     participant SVC as PoliticaArancelariaService
     participant UC as ActualizarPoliticaDocumentoUseCase
     participant AD as PoliticaArancelariaFeignClientAdapter
+    participant FA as FeignAuthorizationConfig
+    participant TOKEN as ServiceTokenClient
     participant CORE as tesoreria-core-service
 
     C->>GW: POST /api/tesoreria/umhub/persona/{documento}/politicaArancelaria
@@ -28,7 +30,21 @@ sequenceDiagram
                 PC->>SVC: actualizar(documento, documentoId, dryRun)
                 SVC->>UC: actualizar(...)
                 UC->>AD: actualizar(...)
-                AD->>CORE: OpenFeign POST /api/tesoreria/core/politicaArancelaria/persona/{documento}
+                AD->>FA: RequestInterceptor global de Feign
+                alt Request HTTP con Authorization entrante
+                    FA->>AD: Reenviar Authorization
+                else Sin Authorization entrante
+                    FA->>TOKEN: tokenFor(tesoreria-core-service)
+                    alt APP_SERVICE_CLIENT_ID y APP_SERVICE_CLIENT_SECRET configurados
+                        TOKEN->>CORE: POST /api/tesoreria/core/auth/service-token
+                        CORE-->>TOKEN: accessToken + expiresIn
+                        TOKEN-->>FA: JWT de servicio (cacheado por audiencia)
+                        FA->>AD: Bearer JWT de servicio
+                    else Sin credenciales de servicio
+                        FA-->>AD: Sin Authorization
+                    end
+                end
+                AD->>CORE: OpenFeign POST /api/tesoreria/core/politicaArancelaria/persona/{documento} (X-Request-Id y Authorization si aplica)
                 Note over AD,CORE: core aplica la P.A. y actualiza las preferencias MP
                 alt 200
                     CORE-->>AD: PoliticaArancelariaPersonaResponse (incluye preferencias)
