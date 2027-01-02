@@ -1,0 +1,45 @@
+```mermaid
+flowchart TD
+    subgraph "Filtros de entrada"
+        AKF["ApiKeyFilter"]
+        E401A["401 Unauthorized"]
+        RL["RateLimitFilter"]
+        E429["429 Too Many Requests"]
+        JWTF["JwtAuthenticationFilter"]
+        E401J["401 Token requerido o inválido"]
+    end
+
+    subgraph "Autorización por permiso"
+        PI["PermisoInterceptor"]
+        E401P["401 Token requerido"]
+        E403["403 Permiso requerido"]
+        PE["PermisoEvaluator"]
+    end
+
+    subgraph "Llamadas salientes Feign"
+        FA["FeignAuthorizationConfig"]
+        SC["ServiceTokenClient"]
+        N8N["n8n Webhook"]
+    end
+
+    C["Cliente"] --> AKF
+    AKF -->|"Header ausente, vacío o incorrecto"| E401A
+    AKF -->|"X-API-Key válida (comparación en tiempo constante)"| RL
+    RL -->|"Límite excedido en /persona"| E429
+    RL -->|"Dentro del límite"| JWTF
+    JWTF -->|"Ruta pública: /actuator/health, /error, /api/tesoreria/umhub/**"| PI
+    JWTF -->|"Ruta protegida sin Bearer o JWT inválido, issuer o audiencia incorrectos"| E401J
+    JWTF -->|"JWT válido contra JWKS de core"| PI
+    PI -->|"Handler sin @RequierePermiso (endpoints actuales)"| CTRL["Controller"]
+    PI -->|"@RequierePermiso sin autenticación"| E401P
+    PI -->|"ROLE_SERVICE y permitirServicio=true"| CTRL
+    PI -->|"Usuario sin permiso o fallo al consultar core"| E403
+    PI -->|"Usuario con permiso"| CTRL
+    PI -.->|"@RequierePermiso"| PE
+    PE -->|"GET /permisoEfectivo/usuario/userId con Bearer (caché 60 s)"| CORE["tesoreria-core-service"]
+    CTRL --> FA
+    FA -->|"Authorization entrante"| CORE
+    FA -.->|"Sin header ni request HTTP"| SC
+    SC -->|"POST /auth/service-token con APP_SERVICE_CLIENT_ID/SECRET"| CORE
+    FA -.->|"Sin JWT de servicio para destino externo"| N8N
+```

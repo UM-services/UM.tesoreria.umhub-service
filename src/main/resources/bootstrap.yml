@@ -1,7 +1,7 @@
 app:
   port: ${APP_PORT:8080}
-  logging: debug
-  api-key: ${APP_API_KEY:default-secret-key}
+  logging: ${APP_LOGGING:info}
+  api-key: ${APP_API_KEY:}
   rate-limit:
     enabled: ${APP_RATE_LIMIT_ENABLED:true}
     requests-per-minute: ${APP_RATE_LIMIT_PER_MINUTE:60}
@@ -55,3 +55,20 @@ logging:
         security: ${app.logging}
     feign: ${app.logging}
     feign.hystrix: ${app.logging}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: ${APP_SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${APP_SWAGGER_ENABLED:false}

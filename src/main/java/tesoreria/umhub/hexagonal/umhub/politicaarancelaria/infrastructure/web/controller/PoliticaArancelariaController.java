@@ -70,7 +70,7 @@ public class PoliticaArancelariaController {
     private ResponseEntity<PoliticaArancelariaWrappedResponse> mapFeignException(
             String numeroDocumento, FeignException exception) {
         int status = exception.status();
-        log.error("Fallo la actualizacion de P.A. para el documento {} (status {})", numeroDocumento, status);
+        log.error("Fallo la actualizacion de P.A. (status {})", status);
         if (status == 404) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(dtoMapper.toPersonaNotFound());
         }

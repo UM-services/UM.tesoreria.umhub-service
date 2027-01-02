@@ -4,7 +4,7 @@ Guide for AI agents working in this repository.
 
 ## What this project is
 
-**Concentrator (hub)** microservice of the Universidad de Mendoza treasury system. **It has no database**: it exposes a REST API protected by API Key and delegates all persistence/business logic to other microservices in the ecosystem via **OpenFeign**, in addition to consuming asynchronous payment events with **Kafka** and notifying the **n8n** webhook.
+**Concentrator (hub)** microservice of the Universidad de Mendoza treasury system. **It has no database**: it exposes a REST API protected by API Key, with optional JWT authentication and permission checks, and delegates all persistence/business logic to other microservices in the ecosystem via **OpenFeign**, in addition to consuming asynchronous payment events with **Kafka** and notifying the **n8n** webhook.
 
 It follows **Hexagonal Architecture** (ports and adapters) with four slices (bounded contexts): `campanha`, `reservavacante`, `consulta` and `politicaarancelaria`.
 
@@ -13,6 +13,7 @@ It follows **Hexagonal Architecture** (ports and adapters) with four slices (bou
 - **Java 25** (do not use older APIs when a modern alternative exists) + **Lombok**
 - **Spring Boot 4.2.x** (parent `spring-boot-starter-parent`; Jackson 3 es `tools.jackson.*`; no usar `com.fasterxml.jackson.databind` — sólo `jackson-annotations` 2.x — ver la nota bajo Kafka)
 - **Spring Cloud 2026.0.0**: Consul discovery, OpenFeign (+ feign-hc5)
+- **Spring Security OAuth2 JOSE** (`spring-security-oauth2-jose`) for JWT validation, `@RequierePermiso` and Feign identity/service-token propagation
 - **Kafka** (`spring-boot-starter-kafka`), **Caffeine cache**, **SpringDoc OpenAPI**, **Actuator**
 - **Maven** with wrapper (`./mvnw`); **JaCoCo** + **SonarCloud** (organization `um-services`)
 - Multi-stage Docker packaging (JRE 25 Alpine, non-root user)
@@ -77,7 +78,10 @@ Root package: `tesoreria.umhub`. Slices in `tesoreria.umhub.hexagonal.umhub.{sli
 - Backend routes via Feign: `/api/tesoreria/core/umhub/...` to the `tesoreria-core-service` service (resolved by Consul). `@FeignClient` always with a unique `contextId` when there are several clients to the same service.
 - **Authentication**: header `X-API-Key` validated by `ApiKeyFilter` (`app.api-key`). Exempt: `/actuator`, `/swagger-ui`, `/v3/api-docs`. Any new endpoint is automatically protected.
 - Response format: `{ "success": bool, "data": {...}, "mensaje": "..." }` (`{Entity}WrappedResponse`); external-contract/response JSON fields in **snake_case** via `@JsonProperty`.
-- Swagger UI with `X-API-Key` security declared in `OpenApiConfig`.
+- Swagger UI with `X-API-Key` security declared in `OpenApiConfig` (disabled by default; enable with `APP_SWAGGER_ENABLED=true`).
+- **JWT / permissions** (`configuration/security`): `SecurityConfiguration` (enabled by default via `app.security.enabled`) + `JwtAuthenticationFilter` validate `Authorization: Bearer` with core JWKS, issuer and audiences. Public paths (`/actuator/health/**`, `/error`, `/api/tesoreria/umhub/**`) bypass JWT. `@RequierePermiso` is enforced by `PermisoInterceptor` + `PermisoEvaluator` (core `permisoEfectivo`, 60 s cache); `ROLE_SERVICE` is allowed when `permitirServicio=true`. No endpoint is annotated yet.
+- **Feign auth** (`FeignAuthorizationConfig` + `ServiceTokenClient`): forwards an incoming `Authorization` header; without one (or without HTTP context) requests and caches a core service JWT (`/auth/service-token`, `APP_SERVICE_CLIENT_ID`/`APP_SERVICE_CLIENT_SECRET`) for known ecosystem targets; external targets such as n8n get no service token.
+- `ApiKeyFilter` uses constant-time comparison and rejects requests when `APP_API_KEY` is empty; there is no default key.
 
 ## Kafka / n8n
 
@@ -90,13 +94,13 @@ Root package: `tesoreria.umhub`. Slices in `tesoreria.umhub.hexagonal.umhub.{sli
 ## Configuration
 
 - Single file: `src/main/resources/bootstrap.yml` (do not create `application.yml`).
-- Environment variables: `APP_PORT`, `APP_API_KEY`, `APP_N8N_WEBHOOK_URL`, `SPRING_KAFKA_BOOTSTRAP_SERVERS`, `SPRING_KAFKA_CONSUMER_GROUP_ID`, `SPRING_KAFKA_CONSUMER_AUTO_OFFSET_RESET` (default `latest`); Consul at `consul-service:8500`.
+- Environment variables: `APP_PORT`, `APP_API_KEY` (required), `APP_LOGGING` (default `info`), `APP_SWAGGER_ENABLED` (default `false`), `APP_N8N_WEBHOOK_URL`, `APP_SERVICE_CLIENT_ID`, `APP_SERVICE_CLIENT_SECRET`, `SPRING_KAFKA_BOOTSTRAP_SERVERS`, `SPRING_KAFKA_CONSUMER_GROUP_ID`, `SPRING_KAFKA_CONSUMER_AUTO_OFFSET_RESET` (default `latest`); security overrides `APP_SECURITY_ENABLED`, `APP_SECURITY_JWK_SET_URI`, `APP_SECURITY_ISSUER`, `APP_SECURITY_AUDIENCES`, `APP_CORE_BASE_URL`; Consul at `consul-service:8500`. Actuator exposes only `health,info` with probes enabled and no details.
 - Consul discovery: `query-passing: true` and health check on `/actuator/health/readiness` (`health-check-critical-timeout: 5m`) so Feign/LoadBalancer only resolve instances whose checks pass.
 - `@EnableFeignClients(basePackages = "tesoreria.umhub")` in `UmHubConfiguration`.
 
 ## Tests
 
-- Current minimum coverage: `UmHubApplicationTests` (contextLoads, `@SpringBootTest` with `spring.kafka.listener.auto-startup=false` and a fake bootstrap-servers — **keep these properties or the context will not start without Kafka**) and `HelloTest` (controller smoke test in `src/main`, not a JUnit test).
+- Current minimum coverage: `UmHubApplicationTests` (contextLoads, `@SpringBootTest` with `spring.kafka.listener.auto-startup=false` and a fake bootstrap-servers — **keep these properties or the context will not start without Kafka**) and `HelloTest` (controller smoke test in `src/main`, not a JUnit test). `src/test/resources/application.yml` sets `app.security.enabled=false` for the test context.
 - New tests: JUnit 5 + Spring Boot Test, unit tests for use cases/mappers (Mockito comes with `spring-boot-starter-test`); place them in `src/test/java/tesoreria/umhub/...` mirroring the slice. SonarCloud measures coverage with JaCoCo (`target/site/jacoco/jacoco.xml`).
 
 ## Documentation and versioning (mandatory on every feature)
@@ -115,7 +119,7 @@ Root package: `tesoreria.umhub`. Slices in `tesoreria.umhub.hexagonal.umhub.{sli
 
 - When creating a new slice, follow the structure of `campanha`/`reservavacante` and the naming conventions of the `hexagonal-arch` skill (adapted: outbound ports = external services, not JPA repositories).
 - Verify the project compiles with `./mvnw -q compile` (and `./mvnw test` if there are tests) before considering a task done.
-- Do not introduce database dependencies or Spring Security (security is the service's own API Key filter).
+- Do not introduce database dependencies. Security is the service's own API Key filter plus the JWT/permission infrastructure (`spring-security-oauth2-jose`); existing `/api/tesoreria/umhub/**` routes remain protected by API Key only (JWT public paths).
 - If a rule in this file conflicts with the `hexagonal-arch` skill, the real structure of this repo (no persistence) prevails for `infrastructure/`; the rest of the strict rules still apply.
 
 ## Permissions (feature gating)

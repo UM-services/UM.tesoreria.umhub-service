@@ -12,6 +12,8 @@ sequenceDiagram
 
     MP->>KAFKA: Publica PaymentProcessedEvent
     KAFKA->>CONSUMER: Consume evento (grupo nuevo arranca en latest)
+    Note over CLAIM,CORE: Feign sin request HTTP agrega JWT de servicio a core si APP_SERVICE_CLIENT_ID/SECRET están configurados
+    Note over NOTIF,N8N: n8n es externo y no recibe JWT de servicio
     alt Evento descartado
         CONSUMER->>CONSUMER: reservaVacanteId nulo o status distinto de approved
     else Pago aprobado de reserva de vacante
